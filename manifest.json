@@ -1,0 +1,10 @@
+{
+  "id": "open-in-morz",
+  "name": "Open in Morz",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Open notes or vaults in Morz at the same line, and export as PDF, Word, HTML, or Markdown.",
+  "author": "Morz",
+  "authorUrl": "https://morz.app",
+  "isDesktopOnly": true
+}
