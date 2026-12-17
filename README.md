@@ -80,7 +80,6 @@ remembered in the plugin settings and becomes the default in the export dialog.
 | Extra arguments | empty | Extra flags passed before `--goto`. Positional values are ignored because they would change how Morz resolves the file. |
 | Jump to cursor | on | Include the 1-based `line`/`ch` in the link or CLI argument. |
 | Open the whole vault as a workspace | on | Pass the vault root so links, attachments, and search resolve correctly. Turn off to open a single external tab instead. |
-| Debug logging | off | Print the final URL/argv and detection result to the developer console. |
 
 `Detect` fills the executable path with the first install found. `Test` runs the current
 settings against the active note. The top of the settings page also has a **Download Morz**
@@ -149,6 +148,7 @@ network requests and stores only the settings listed above.
 ```bash
 npm ci
 npm test          # pure helpers + a mocked Obsidian host
+npm run lint      # official eslint-plugin-obsidianmd checks
 npm run build     # tsc --noEmit + esbuild -> main.js
 npm run dev       # watch build with inline source maps
 ```
@@ -225,7 +225,6 @@ Morz 是独立应用，需要先安装；插件不会替你安装 Morz。
 | Extra arguments | 空 | 传给 `--goto` 之前的额外 flag；位置参数会被忽略，避免干扰 Morz 解析文件 |
 | Jump to cursor | 开 | 把光标行/列写进 URL 或 CLI 参数 |
 | Open the whole vault as a workspace | 开 | 传 vault 根目录，双链/附件/搜索才正确；关闭则作为单文件外部 tab 打开 |
-| Debug logging | 关 | 在开发者控制台打印最终 URL/argv 与探测结果 |
 
 设置页顶部有中英文说明和 **Download Morz / 下载 Morz** 按钮，未安装 Morz 时可直接打开官网下载页。
 `Detect` 会把第一个探测到的安装路径填进设置，`Test` 对当前笔记执行一次。
@@ -256,6 +255,7 @@ Morz 是独立应用，需要先安装；插件不会替你安装 Morz。
 ```bash
 npm ci
 npm test          # 纯逻辑 + 假 Obsidian 宿主
+npm run lint      # 官方 eslint-plugin-obsidianmd 检查
 npm run build     # tsc --noEmit + esbuild -> main.js
 npm run dev       # watch 构建
 ```

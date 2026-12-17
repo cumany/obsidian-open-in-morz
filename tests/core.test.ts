@@ -106,7 +106,6 @@ test("normalizeSettings merges defaults and rejects invalid values", () => {
     extraArgs: "--safe-mode",
     jumpToCursor: false,
     openVaultContext: false,
-    debugLogging: true,
     lastExportFormat: "docx",
   });
   assert.deepEqual(custom, {
@@ -115,7 +114,6 @@ test("normalizeSettings merges defaults and rejects invalid values", () => {
     extraArgs: "--safe-mode",
     jumpToCursor: false,
     openVaultContext: false,
-    debugLogging: true,
     lastExportFormat: "docx",
   });
 });

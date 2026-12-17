@@ -22,7 +22,6 @@ export interface OpenInMorzSettings {
   extraArgs: string;
   jumpToCursor: boolean;
   openVaultContext: boolean;
-  debugLogging: boolean;
   /** Last format chosen in the export dialog; empty until the first export. */
   lastExportFormat: ExportFormat | "";
 }
@@ -33,7 +32,6 @@ export const DEFAULT_SETTINGS: OpenInMorzSettings = {
   extraArgs: "",
   jumpToCursor: true,
   openVaultContext: true,
-  debugLogging: false,
   lastExportFormat: "",
 };
 
@@ -63,8 +61,6 @@ export function normalizeSettings(raw: unknown): OpenInMorzSettings {
       typeof data.openVaultContext === "boolean"
         ? data.openVaultContext
         : DEFAULT_SETTINGS.openVaultContext,
-    debugLogging:
-      typeof data.debugLogging === "boolean" ? data.debugLogging : DEFAULT_SETTINGS.debugLogging,
     lastExportFormat:
       data.lastExportFormat === "pdf" ||
       data.lastExportFormat === "docx" ||
@@ -210,10 +206,8 @@ export function executableCandidates(
     add(local && nodePath.win32.join(local, "Programs", "Morz", "Morz.exe"));
     add(local && nodePath.win32.join(local, "Morz", "Morz.exe"));
     add(env.ProgramFiles && nodePath.win32.join(env.ProgramFiles, "Morz", "Morz.exe"));
-    add(
-      env["ProgramFiles(x86)"] &&
-        nodePath.win32.join(env["ProgramFiles(x86)"] as string, "Morz", "Morz.exe"),
-    );
+    const programFilesX86 = env["ProgramFiles(x86)"];
+    add(programFilesX86 && nodePath.win32.join(programFilesX86, "Morz", "Morz.exe"));
     for (const dir of pathEntries(env, platform)) {
       add(nodePath.win32.join(dir, "morz.exe"));
       add(nodePath.win32.join(dir, "Morz.exe"));

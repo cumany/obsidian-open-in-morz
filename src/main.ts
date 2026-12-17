@@ -227,8 +227,8 @@ export default class OpenInMorzPlugin extends Plugin {
       try {
         await shell.openExternal(url);
         return;
-      } catch (error) {
-        this.log("download link failed", error);
+      } catch {
+        // Fall through to window.open below.
       }
     }
     if (typeof window !== "undefined") window.open(url, "_blank");
@@ -277,8 +277,8 @@ export default class OpenInMorzPlugin extends Plugin {
     this.settings.lastExportFormat = format;
     try {
       await this.saveSettings();
-    } catch (error) {
-      this.log("save export format failed", error);
+    } catch {
+      // Keep exporting even if saving the preference fails.
     }
     if (process.platform === "win32" && !(await this.windowsProtocolCommand())) {
       new Notice(
@@ -289,7 +289,6 @@ export default class OpenInMorzPlugin extends Plugin {
       return;
     }
     const url = buildExportUrl(target, format);
-    this.log("export", url);
     await this.launchProtocolUrl(url);
   }
 
@@ -310,8 +309,7 @@ export default class OpenInMorzPlugin extends Plugin {
     if (active?.file?.path === file.path) {
       try {
         await active.save();
-      } catch (error) {
-        this.log("save failed", error);
+      } catch {
         new Notice(`Open in Morz: could not save “${file.name}” before sending it to Morz.`);
         return null;
       }
@@ -469,11 +467,9 @@ export default class OpenInMorzPlugin extends Plugin {
       new Notice("Open in Morz: system URL handling is unavailable. Restart Obsidian.");
       return;
     }
-    this.log("protocol", url);
     try {
       await shell.openExternal(url);
     } catch (error) {
-      this.log("openExternal failed", error);
       new Notice(
         isChineseUi()
           ? `Open in Morz: 无法打开链接（${errorMessage(error)}）。如果还没安装 Morz，请从 ${MORZ_SITE} 下载。`
@@ -484,7 +480,6 @@ export default class OpenInMorzPlugin extends Plugin {
 
   private launchExecutable(exe: string, target: OpenTarget): void {
     const args = buildGotoArgs(target, this.settings);
-    this.log("executable", exe, args);
     const options = {
       cwd: target.vaultRoot,
       detached: true,
@@ -497,18 +492,12 @@ export default class OpenInMorzPlugin extends Plugin {
           ? spawn("/usr/bin/open", ["-a", exe, "--args", ...args], options)
           : spawn(exe, args, options);
       child.once("error", error => {
-        this.log("spawn failed", error);
         new Notice(`Open in Morz: could not launch Morz (${error.message}).`);
       });
       child.unref();
     } catch (error) {
-      this.log("spawn threw", error);
       new Notice(`Open in Morz: could not launch Morz (${errorMessage(error)}).`);
     }
-  }
-
-  private log(...args: unknown[]): void {
-    if (this.settings.debugLogging) console.log("[open-in-morz]", ...args);
   }
 }
 
@@ -687,16 +676,6 @@ class OpenInMorzSettingTab extends PluginSettingTab {
       .addToggle(toggle =>
         toggle.setValue(this.plugin.settings.openVaultContext).onChange(async value => {
           this.plugin.settings.openVaultContext = value;
-          await this.plugin.saveSettings();
-        }),
-      );
-
-    new Setting(containerEl)
-      .setName("Debug logging")
-      .setDesc("Print the final URL or argv and the detection result to the developer console.")
-      .addToggle(toggle =>
-        toggle.setValue(this.plugin.settings.debugLogging).onChange(async value => {
-          this.plugin.settings.debugLogging = value;
           await this.plugin.saveSettings();
         }),
       );
