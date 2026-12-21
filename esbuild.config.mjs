@@ -5,7 +5,7 @@ const production = process.argv.includes("production");
 const context = await esbuild.context({
   entryPoints: ["src/main.ts"],
   bundle: true,
-  external: ["obsidian"],
+  external: ["obsidian", "electron"],
   format: "cjs",
   target: "es2018",
   logLevel: "info",

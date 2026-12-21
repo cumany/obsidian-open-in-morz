@@ -1,6 +1,6 @@
 {
   "name": "obsidian-open-in-morz",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Open notes or vaults in Morz at the same line, and export as PDF, Word, HTML, or Markdown.",
   "main": "main.js",
   "private": true,

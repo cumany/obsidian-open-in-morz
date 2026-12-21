@@ -217,9 +217,20 @@ test("export dialog opens without Obsidian-specific failures", async () => {
   assert.doesNotThrow(() => plugin.openExportDialog(file));
 });
 
-test("settings page renders without Obsidian-specific failures", async () => {
+test("settings definitions expose controls and render rows", async () => {
   const { plugin } = await loadPlugin({ file: new mock.TFile("notes/a.md") });
-  assert.doesNotThrow(() => plugin.settingTabs[0].display());
+  const tab = plugin.settingTabs[0];
+  const defs = tab.getSettingDefinitions();
+  assert.equal(defs.length, 6);
+  for (const def of defs) {
+    assert.equal(typeof def.name, "string");
+    if (def.control) assert.equal(typeof def.control.key, "string");
+    if (def.render) assert.doesNotThrow(() => def.render(new mock.Setting(), null));
+  }
+  assert.equal(tab.getControlValue("launchMode"), "auto");
+  await tab.setControlValue("launchMode", "protocol");
+  assert.equal(plugin.settings.launchMode, "protocol");
+  assert.equal(tab.getControlValue("launchMode"), "protocol");
 });
 
 test("download link points to the official site", async () => {

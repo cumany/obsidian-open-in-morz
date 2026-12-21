@@ -1,3 +1,4 @@
+import { shell as electronShellApi } from "electron";
 import { execFile, spawn } from "child_process";
 import { accessSync, constants as fsConstants, existsSync, statSync } from "fs";
 import * as os from "os";
@@ -6,6 +7,7 @@ import * as path from "path";
 import {
   App,
   FileSystemAdapter,
+  getLanguage,
   MarkdownView,
   Modal,
   Notice,
@@ -15,7 +17,13 @@ import {
   TFile,
   TFolder,
 } from "obsidian";
-import type { Editor, EditorPosition, MarkdownFileInfo, Menu } from "obsidian";
+import type {
+  Editor,
+  EditorPosition,
+  MarkdownFileInfo,
+  Menu,
+  SettingDefinitionItem,
+} from "obsidian";
 
 import {
   buildExportUrl,
@@ -30,7 +38,6 @@ import {
   parseWindowsProtocolCommand,
   pathCandidatesForCommand,
   type ExportFormat,
-  type LaunchMode,
   type OpenInMorzSettings,
   type OpenTarget,
 } from "./core";
@@ -45,23 +52,17 @@ const MORZ_DOWNLOAD = {
   en: "https://morz.app/en/#download",
 } as const;
 
-/** Obsidian stores its UI language in localStorage; fall back to the system locale. */
+/** Obsidian's own UI language (getLanguage returns "en" when unset). */
 function isChineseUi(): boolean {
   try {
-    const language = window.localStorage.getItem("language") || navigator.language || "";
-    return /^zh/i.test(language);
+    return /^zh/i.test(getLanguage());
   } catch {
     return false;
   }
 }
 
 function electronShell(): ElectronShell | null {
-  try {
-    const electron = require("electron") as { shell?: ElectronShell };
-    return electron.shell?.openExternal ? electron.shell : null;
-  } catch {
-    return null;
-  }
+  return electronShellApi;
 }
 
 function errorMessage(error: unknown): string {
@@ -558,126 +559,124 @@ class OpenInMorzSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
-  display(): void {
-    const { containerEl } = this;
-    const zh = isChineseUi();
-    const t = (zhText: string, enText: string) => (zh ? zhText : enText);
-    containerEl.empty();
+  private text(zhText: string, enText: string): string {
+    return isChineseUi() ? zhText : enText;
+  }
 
-    containerEl.createEl("p", {
-      text: t(
-        "Morz 是独立的 Markdown 编辑器。请先安装 Morz；未安装时本插件的命令无法生效。",
-        "Morz is a separate Markdown editor. Install it first; the commands need the app.",
-      ),
-    });
+  getControlValue(key: string): unknown {
+    return (this.plugin.settings as unknown as Record<string, unknown>)[key];
+  }
 
-    new Setting(containerEl)
-      .setName(t("安装 Morz", "Install Morz"))
-      .setDesc(
-        t(
-          "从官网下载并安装。安装版会自动注册 morz:// 协议；便携版可在下方填写可执行文件路径。",
-          "Download and install it from the official site. The installed build registers the morz:// protocol; portable builds can use the executable path below.",
+  async setControlValue(key: string, value: unknown): Promise<void> {
+    (this.plugin.settings as unknown as Record<string, unknown>)[key] = value;
+    await this.plugin.saveSettings();
+  }
+
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return [
+      {
+        name: this.text("安装 Morz", "Install Morz"),
+        desc: this.text(
+          "Morz 是独立的 Markdown 编辑器。请先安装 Morz；未安装时本插件的命令无法生效。" +
+            "从官网下载并安装：安装版会自动注册 morz:// 协议；便携版可在下方填写可执行文件路径。",
+          "Morz is a separate Markdown editor. Install it first; the commands need the app. " +
+            "Download it from the official site: the installed build registers the morz:// protocol; " +
+            "portable builds can use the executable path below.",
         ),
-      )
-      .addButton(button =>
-        button.setButtonText(t("下载 Morz", "Download Morz")).onClick(() => {
-          void this.plugin.openDownloadPage();
-        }),
-      );
-
-    new Setting(containerEl)
-      .setName("Launch method")
-      .setDesc(
-        "Automatic prefers a detected executable and falls back to the URL protocol. " +
+        render: (setting: Setting) => {
+          setting.addButton(button =>
+            button.setButtonText(this.text("下载 Morz", "Download Morz")).onClick(() => {
+              void this.plugin.openDownloadPage();
+            }),
+          );
+        },
+      },
+      {
+        name: "Launch method",
+        desc:
+          "Automatic prefers a detected executable and falls back to the URL protocol. " +
           "Use URL protocol if you do not want the plugin to start a process.",
-      )
-      .addDropdown(dropdown =>
-        dropdown
-          .addOption("auto", "Automatic")
-          .addOption("protocol", "URL protocol")
-          .addOption("executable", "Executable")
-          .setValue(this.plugin.settings.launchMode)
-          .onChange(async value => {
-            this.plugin.settings.launchMode = value as LaunchMode;
-            await this.plugin.saveSettings();
-          }),
-      );
-
-    new Setting(containerEl)
-      .setName("Executable path")
-      .setDesc(
-        "Leave empty to auto-detect. Accepts a Morz binary, a .app bundle on macOS, " +
+        control: {
+          type: "dropdown",
+          key: "launchMode",
+          defaultValue: "auto",
+          options: {
+            auto: "Automatic",
+            protocol: "URL protocol",
+            executable: "Executable",
+          },
+        },
+      },
+      {
+        name: "Executable path",
+        desc:
+          "Leave empty to auto-detect. Accepts a Morz binary, a .app bundle on macOS, " +
           "an install folder, or a command name on PATH.",
-      )
-      .addText(text =>
-        text
-          .setPlaceholder("Auto-detect")
-          .setValue(this.plugin.settings.executablePath)
-          .onChange(async value => {
-            this.plugin.settings.executablePath = value.trim();
-            await this.plugin.saveSettings();
-          }),
-      )
-      .addButton(button =>
-        button.setButtonText("Detect").onClick(async () => {
-          const found = await this.plugin.detectExecutable();
-          if (!found) {
-            new Notice(
-              t(
-                `Open in Morz: 没有找到 Morz。请从 ${MORZ_SITE} 下载安装，或手动填写路径。`,
-                `Open in Morz: executable not found. Download Morz from ${MORZ_SITE} or set the path manually.`,
-              ),
-            );
-            return;
-          }
-          this.plugin.settings.executablePath = found;
-          await this.plugin.saveSettings();
-          this.display();
-        }),
-      )
-      .addButton(button =>
-        button.setButtonText("Test").onClick(() => {
-          void this.plugin.openActiveNote();
-        }),
-      );
-
-    new Setting(containerEl)
-      .setName("Extra arguments")
-      .setDesc(
-        "Extra flags passed to the executable before --goto. Positional values are ignored " +
+        render: (setting: Setting) => {
+          setting.addText(text =>
+            text
+              .setPlaceholder("Auto-detect")
+              .setValue(this.plugin.settings.executablePath)
+              .onChange(async value => {
+                this.plugin.settings.executablePath = value.trim();
+                await this.plugin.saveSettings();
+              }),
+          );
+          setting.addButton(button =>
+            button.setButtonText("Detect").onClick(async () => {
+              const found = await this.plugin.detectExecutable();
+              if (!found) {
+                new Notice(
+                  this.text(
+                    `Open in Morz: 没有找到 Morz。请从 ${MORZ_SITE} 下载安装，或手动填写路径。`,
+                    `Open in Morz: executable not found. Download Morz from ${MORZ_SITE} or set the path manually.`,
+                  ),
+                );
+                return;
+              }
+              this.plugin.settings.executablePath = found;
+              await this.plugin.saveSettings();
+              this.update();
+            }),
+          );
+          setting.addButton(button =>
+            button.setButtonText("Test").onClick(() => {
+              void this.plugin.openActiveNote();
+            }),
+          );
+        },
+      },
+      {
+        name: "Extra arguments",
+        desc:
+          "Extra flags passed to the executable before --goto. Positional values are ignored " +
           "because they would change how Morz resolves the file.",
-      )
-      .addText(text =>
-        text
-          .setPlaceholder("--safe-mode")
-          .setValue(this.plugin.settings.extraArgs)
-          .onChange(async value => {
-            this.plugin.settings.extraArgs = value;
-            await this.plugin.saveSettings();
-          }),
-      );
-
-    new Setting(containerEl)
-      .setName("Jump to cursor")
-      .setDesc("Open the note at the same line and column you are editing.")
-      .addToggle(toggle =>
-        toggle.setValue(this.plugin.settings.jumpToCursor).onChange(async value => {
-          this.plugin.settings.jumpToCursor = value;
-          await this.plugin.saveSettings();
-        }),
-      );
-
-    new Setting(containerEl)
-      .setName("Open the whole vault as a workspace")
-      .setDesc(
-        "Passes the vault root so links, attachments and search resolve correctly. " +
+        control: {
+          type: "text",
+          key: "extraArgs",
+          placeholder: "--safe-mode",
+        },
+      },
+      {
+        name: "Jump to cursor",
+        desc: "Open the note at the same line and column you are editing.",
+        control: {
+          type: "toggle",
+          key: "jumpToCursor",
+          defaultValue: true,
+        },
+      },
+      {
+        name: "Open the whole vault as a workspace",
+        desc:
+          "Passes the vault root so links, attachments and search resolve correctly. " +
           "Turn this off to open a single external tab instead.",
-      )
-      .addToggle(toggle =>
-        toggle.setValue(this.plugin.settings.openVaultContext).onChange(async value => {
-          this.plugin.settings.openVaultContext = value;
-          await this.plugin.saveSettings();
-        }),
-      );
+        control: {
+          type: "toggle",
+          key: "openVaultContext",
+          defaultValue: true,
+        },
+      },
+    ];
   }
 }

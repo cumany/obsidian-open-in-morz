@@ -10,10 +10,20 @@ It does not sync, copy, or modify notes.
 
 ## Requirements
 
-Morz must be installed on the same computer. The plugin does not install it for you.
+- Obsidian **1.13.0** or later on desktop (older versions can install 0.1.1 through `versions.json`).
+- Morz must be installed on the same computer. The plugin does not install it for you.
 
 - Download (English): [morz.app/en/#download](https://morz.app/en/#download)
 - 下载（中文）：[morz.app/#download](https://morz.app/#download)
+
+## Permissions
+
+The plugin uses two desktop-only Node capabilities, both limited to finding and launching Morz:
+
+- `fs`: checks whether candidate Morz executable paths exist (`Morz.exe`, `Morz.app`, `PATH` entries, and an install folder chosen in settings). It does not read or write note content.
+- `child_process`: launches the detected/configured Morz executable with `--goto` in executable mode, and reads the Windows `morz://` handler command from the registry (`reg query`, read-only).
+
+No network requests, no telemetry, and no note content leaves the vault.
 
 ## Features
 
@@ -168,12 +178,24 @@ PDF、Word (.docx)、HTML、Markdown。
 
 ### 前置条件
 
-Morz 是独立应用，需要先安装；插件不会替你安装 Morz。
+- Obsidian 桌面版 **1.13.0** 及以上（更旧版本会通过 `versions.json` 安装 0.1.1）。
+- Morz 是独立应用，需要先安装；插件不会替你安装 Morz。
 
 - 官网下载（中文）：[morz.app/#download](https://morz.app/#download)
 - English download: [morz.app/en/#download](https://morz.app/en/#download)
 
 导出依赖 `morz://` 协议（可执行文件/`--goto` 只能打开，不能触发导出命令）。
+
+### 权限
+
+插件只使用两项桌面端 Node 能力，且都只用于找到并启动 Morz：
+
+- `fs`：检查候选的 Morz 可执行文件是否存在（`Morz.exe`、`Morz.app`、`PATH` 条目，
+  以及设置里填写的安装目录）；不读写笔记内容。
+- `child_process`：可执行文件模式下用 `--goto` 启动探测到/填写的 Morz；
+  在 Windows 上通过 `reg query` 只读查询 `morz://` 协议命令。
+
+无网络请求、无遥测，笔记内容不会离开本机。
 
 ### 功能
 

@@ -98,6 +98,12 @@ class PluginSettingTab {
       },
     };
   }
+
+  update() {}
+}
+
+function getLanguage() {
+  return "en";
 }
 
 class Modal {
@@ -175,6 +181,7 @@ function resetNotices() {
 module.exports = {
   App,
   FileSystemAdapter,
+  getLanguage,
   MarkdownView,
   Modal,
   Notice,
