@@ -1,6 +1,6 @@
 {
   "name": "obsidian-open-in-morz",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Open notes or vaults in Morz at the same line, and export as PDF, Word, HTML, or Markdown.",
   "main": "main.js",
   "private": true,
@@ -9,7 +9,7 @@
     "dev": "node esbuild.config.mjs",
     "build": "tsc --noEmit && node esbuild.config.mjs production",
     "lint": "eslint .",
-    "test": "node --test tests/core.test.ts tests/plugin.test.mjs",
+    "test": "node --test tests/core.test.ts tests/messages.test.ts tests/plugin.test.mjs",
     "version": "node version-bump.mjs && git add manifest.json versions.json"
   },
   "keywords": [

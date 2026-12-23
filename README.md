@@ -27,11 +27,11 @@ No network requests, no telemetry, and no note content leaves the vault.
 
 ## Features
 
-- **Open current note in Morz** from the command palette, the file tree context menu,
-  the editor context menu, or the ribbon.
-- **Open vault in Morz** to use the whole Obsidian vault as a Morz workspace.
+- **Open current note** from the command palette, the file tree context menu,
+  the editor context menu, the note tab context menu, or the ribbon.
+- **Open vault** to use the whole Obsidian vault as a Morz workspace.
 - **Open any folder in Morz** from the file tree context menu: the folder becomes a workspace.
-- **Export current note with Morz**: PDF, Word (.docx), HTML, or Markdown. Morz opens the
+- **Export current note**: PDF, Word (.docx), HTML, or Markdown. Morz opens the
   note and its own export dialog; you choose the save location there.
 - **Remembers the last export format**: after the first export, `Re-export current note with
   Morz` and `Export again with Morz (format)` repeat it in one click.
@@ -40,6 +40,12 @@ No network requests, no telemetry, and no note content leaves the vault.
   The executable path also works for portable builds that did not register the protocol.
   Export always uses the URL protocol, because it needs to trigger a Morz command.
 - Desktop only. No network requests, no telemetry.
+
+## Languages
+
+The UI follows Obsidian's language: **English** and **简体中文** are bundled. Settings, commands,
+context menus, the export dialog, and notices all use the same dictionary; other languages fall
+back to English. To add a locale, add a dictionary with the same keys in `src/messages.ts`.
 
 ## Install
 
@@ -64,10 +70,10 @@ Add `cumany/obsidian-open-in-morz` as a beta plugin.
 
 | Entry | Action |
 |---|---|
-| Command palette: `Open current note in Morz` | Opens the active note; cursor position is included |
-| Command palette: `Open vault in Morz` | Opens the vault root as a Morz workspace |
-| Command palette: `Export current note with Morz…` | Choose PDF / Word / HTML / Markdown; Morz opens the export dialog |
-| Command palette: `Re-export current note with Morz` | Reuses the last export format (available after the first export) |
+| Command palette: `Open current note` | Opens the active note; cursor position is included |
+| Command palette: `Open vault` | Opens the vault root as a Morz workspace |
+| Command palette: `Export current note…` | Choose PDF / Word / HTML / Markdown; Morz opens the export dialog |
+| Command palette: `Re-export current note` | Reuses the last export format (available after the first export) |
 | File tree → right click the vault root | Opens the vault as a Morz workspace |
 | File tree → right click a folder | Opens that folder as a Morz workspace |
 | File tree → right click a Markdown file | Opens or exports that file |
@@ -204,10 +210,15 @@ PDF、Word (.docx)、HTML、Markdown。
 - 打开整个库或任意文件夹，把 Obsidian vault/文件夹作为 Morz 工作区，双链/附件/搜索上下文正确；
 - **导出**：PDF、Word (.docx)、HTML、Markdown；Morz 打开目标笔记后调用它自己的导出命令，
   保存位置/页面参数仍由 Morz 的导出对话框决定；
-- **记住上次导出格式**：第一次导出后，`Re-export current note with Morz` 和
+- **记住上次导出格式**：第一次导出后，`再次导出当前笔记`（英文界面 `Re-export current note`）和
   `Export again with Morz (格式)` 可以一键重复；
 - 双通道启动：`morz://` URL 协议，或自动探测 Morz 可执行文件；导出固定走协议；
 - 只支持桌面版；无网络请求、无遥测、不改笔记内容。
+
+### 多语言
+
+界面语言跟随 Obsidian：内置 **English** 与 **简体中文**。设置项、命令、右键菜单、导出弹窗和提示
+统一走同一套语言包；其他语言目前回退英文。新增语言只需在 `src/messages.ts` 加一份同 key 的字典。
 
 ### 安装插件
 
@@ -222,10 +233,10 @@ PDF、Word (.docx)、HTML、Markdown。
 
 | 入口 | 动作 |
 |---|---|
-| 命令面板：`Open current note in Morz` | 打开当前笔记，带光标位置 |
-| 命令面板：`Open vault in Morz` | 把整个库作为 Morz 工作区打开 |
-| 命令面板：`Export current note with Morz…` | 选 PDF / Word / HTML / Markdown，进入 Morz 导出对话框 |
-| 命令面板：`Re-export current note with Morz` | 用上次的导出格式再次导出（首次导出后出现） |
+| 命令面板：`打开当前笔记`（英文界面 `Open current note`） | 打开当前笔记，带光标位置 |
+| 命令面板：`打开整个库`（`Open vault`） | 把整个库作为 Morz 工作区打开 |
+| 命令面板：`导出当前笔记…`（`Export current note…`） | 选 PDF / Word / HTML / Markdown，进入 Morz 导出对话框 |
+| 命令面板：`再次导出当前笔记`（`Re-export current note`） | 用上次的导出格式再次导出（首次导出后出现） |
 | 文件树右键库根目录 | 把整个库作为 Morz 工作区打开 |
 | 文件树右键任意文件夹 | 把该文件夹作为 Morz 工作区打开 |
 | 文件树右键 Markdown 文件 | 打开或导出该文件 |

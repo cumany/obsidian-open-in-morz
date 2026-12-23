@@ -7,7 +7,6 @@ import * as path from "path";
 import {
   App,
   FileSystemAdapter,
-  getLanguage,
   MarkdownView,
   Modal,
   Notice,
@@ -41,6 +40,7 @@ import {
   type OpenInMorzSettings,
   type OpenTarget,
 } from "./core";
+import { currentLocale, t } from "./i18n";
 
 interface ElectronShell {
   openExternal(url: string): Promise<void>;
@@ -52,15 +52,6 @@ const MORZ_DOWNLOAD = {
   en: "https://morz.app/en/#download",
 } as const;
 
-/** Obsidian's own UI language (getLanguage returns "en" when unset). */
-function isChineseUi(): boolean {
-  try {
-    return /^zh/i.test(getLanguage());
-  } catch {
-    return false;
-  }
-}
-
 function electronShell(): ElectronShell | null {
   return electronShellApi;
 }
@@ -70,7 +61,13 @@ function errorMessage(error: unknown): string {
 }
 
 function exportLabel(format: ExportFormat): string {
-  return EXPORT_FORMATS.find(item => item.id === format)?.label ?? format;
+  const keys = {
+    pdf: "format.pdf",
+    docx: "format.docx",
+    html: "format.html",
+    markdown: "format.markdown",
+  } as const;
+  return t(keys[format]);
 }
 
 function queryRegistry(key: string): Promise<string | null> {
@@ -91,13 +88,13 @@ export default class OpenInMorzPlugin extends Plugin {
     this.settings = normalizeSettings(await this.loadData());
     this.addSettingTab(new OpenInMorzSettingTab(this.app, this));
 
-    this.addRibbonIcon("external-link", "Open in Morz", () => {
+    this.addRibbonIcon("external-link", t("ribbon.open"), () => {
       void this.openActiveNote();
     });
 
     this.addCommand({
       id: "open-current-note",
-      name: "Open current note in Morz",
+      name: t("command.openCurrentNote"),
       checkCallback: checking => {
         const file = this.app.workspace.getActiveFile();
         if (!file || !isMarkdownPath(file.path)) return false;
@@ -108,7 +105,7 @@ export default class OpenInMorzPlugin extends Plugin {
 
     this.addCommand({
       id: "open-vault",
-      name: "Open vault in Morz",
+      name: t("command.openVault"),
       checkCallback: checking => {
         if (!this.vaultRoot()) return false;
         if (!checking) void this.openVaultFolder();
@@ -118,7 +115,7 @@ export default class OpenInMorzPlugin extends Plugin {
 
     this.addCommand({
       id: "export-current-note",
-      name: "Export current note with Morz…",
+      name: t("command.exportCurrentNote"),
       checkCallback: checking => {
         const file = this.app.workspace.getActiveFile();
         if (!file || !isMarkdownPath(file.path)) return false;
@@ -129,7 +126,7 @@ export default class OpenInMorzPlugin extends Plugin {
 
     this.addCommand({
       id: "export-current-note-last",
-      name: "Re-export current note with Morz",
+      name: t("command.reExportCurrentNote"),
       checkCallback: checking => {
         const file = this.app.workspace.getActiveFile();
         if (!file || !isMarkdownPath(file.path)) return false;
@@ -145,7 +142,7 @@ export default class OpenInMorzPlugin extends Plugin {
         if (file instanceof TFolder) {
           menu.addItem(item =>
             item
-              .setTitle(file.isRoot() ? "Open vault in Morz" : "Open folder in Morz")
+              .setTitle(file.isRoot() ? t("menu.openVault") : t("menu.openFolder"))
               .setIcon("external-link")
               .onClick(() => void this.openFolder(file)),
           );
@@ -154,13 +151,13 @@ export default class OpenInMorzPlugin extends Plugin {
         if (!(file instanceof TFile) || !isMarkdownPath(file.path)) return;
         menu.addItem(item =>
           item
-            .setTitle("Open in Morz")
+            .setTitle(t("menu.open"))
             .setIcon("external-link")
             .onClick(() => void this.openFile(file)),
         );
         menu.addItem(item =>
           item
-            .setTitle("Export with Morz…")
+            .setTitle(t("menu.export"))
             .setIcon("download")
             .onClick(() => this.openExportDialog(file)),
         );
@@ -174,13 +171,13 @@ export default class OpenInMorzPlugin extends Plugin {
         if (!file || !isMarkdownPath(file.path)) return;
         menu.addItem(item =>
           item
-            .setTitle("Open in Morz")
+            .setTitle(t("menu.open"))
             .setIcon("external-link")
             .onClick(() => void this.openFile(file, editor.getCursor())),
         );
         menu.addItem(item =>
           item
-            .setTitle("Export with Morz…")
+            .setTitle(t("menu.export"))
             .setIcon("download")
             .onClick(() => this.openExportDialog(file)),
         );
@@ -198,7 +195,7 @@ export default class OpenInMorzPlugin extends Plugin {
     const view = this.app.workspace.getActiveViewOfType(MarkdownView);
     const file = view?.file ?? this.app.workspace.getActiveFile();
     if (!file) {
-      new Notice("Open in Morz: open a note first.");
+      new Notice(t("notice.openNoteFirst"));
       return;
     }
     const cursor = view?.file?.path === file.path ? view.editor.getCursor() : null;
@@ -209,7 +206,7 @@ export default class OpenInMorzPlugin extends Plugin {
   async openVaultFolder(): Promise<void> {
     const root = this.vaultRoot();
     if (!root) {
-      new Notice("Open in Morz only works with a local vault on desktop.");
+      new Notice(t("notice.localVaultOnly"));
       return;
     }
     await this.deliver({ vaultRoot: root });
@@ -222,7 +219,7 @@ export default class OpenInMorzPlugin extends Plugin {
 
   /** Settings "Download Morz": open the official download section in the system browser. */
   async openDownloadPage(): Promise<void> {
-    const url = isChineseUi() ? MORZ_DOWNLOAD.zh : MORZ_DOWNLOAD.en;
+    const url = currentLocale() === "zh" ? MORZ_DOWNLOAD.zh : MORZ_DOWNLOAD.en;
     const shell = electronShell();
     if (shell) {
       try {
@@ -249,7 +246,7 @@ export default class OpenInMorzPlugin extends Plugin {
   async openFolder(folder: TFolder): Promise<void> {
     const root = this.vaultRoot();
     if (!root) {
-      new Notice("Open in Morz only works with a local vault on desktop.");
+      new Notice(t("notice.localVaultOnly"));
       return;
     }
     const folderPath = folder.isRoot() ? root : path.join(root, folder.path);
@@ -265,7 +262,7 @@ export default class OpenInMorzPlugin extends Plugin {
     if (!last) return;
     menu.addItem(item =>
       item
-        .setTitle(`Export again with Morz (${exportLabel(last)})`)
+        .setTitle(t("menu.exportAgain", { format: exportLabel(last) }))
         .setIcon("download")
         .onClick(() => void this.exportFile(file, last)),
     );
@@ -282,11 +279,7 @@ export default class OpenInMorzPlugin extends Plugin {
       // Keep exporting even if saving the preference fails.
     }
     if (process.platform === "win32" && !(await this.windowsProtocolCommand())) {
-      new Notice(
-        isChineseUi()
-          ? `Open in Morz: 导出需要 morz:// 协议。请从 ${MORZ_SITE} 安装 Morz，或在 Morz 设置里启用协议。`
-          : `Open in Morz: export needs the morz:// protocol. Install Morz from ${MORZ_SITE} or enable the protocol in Morz settings.`,
-      );
+      new Notice(t("notice.exportNeedsProtocol", { site: MORZ_SITE }));
       return;
     }
     const url = buildExportUrl(target, format);
@@ -297,11 +290,11 @@ export default class OpenInMorzPlugin extends Plugin {
   private async targetFor(file: TFile): Promise<OpenTarget | null> {
     const root = this.vaultRoot();
     if (!root) {
-      new Notice("Open in Morz only works with a local vault on desktop.");
+      new Notice(t("notice.localVaultOnly"));
       return null;
     }
     if (!isMarkdownPath(file.path)) {
-      new Notice(`Open in Morz: “${file.name}” is not a Markdown note.`);
+      new Notice(t("notice.notMarkdown", { name: file.name }));
       return null;
     }
 
@@ -311,7 +304,7 @@ export default class OpenInMorzPlugin extends Plugin {
       try {
         await active.save();
       } catch {
-        new Notice(`Open in Morz: could not save “${file.name}” before sending it to Morz.`);
+        new Notice(t("notice.saveFailed", { name: file.name }));
         return null;
       }
     }
@@ -328,9 +321,7 @@ export default class OpenInMorzPlugin extends Plugin {
         const exe = this.resolveUserExecutable(configured);
         if (!exe) {
           new Notice(
-            isChineseUi()
-              ? `Open in Morz: 找不到可执行文件：${configured}。请从 ${MORZ_SITE} 下载安装，或在设置里填写路径。`
-              : `Open in Morz: executable not found: ${configured}. Download Morz from ${MORZ_SITE} or set the path.`,
+            t("notice.executableNotFound", { path: configured, site: MORZ_SITE }),
           );
           return;
         }
@@ -344,22 +335,14 @@ export default class OpenInMorzPlugin extends Plugin {
         return;
       }
       if (settings.launchMode === "executable") {
-        new Notice(
-          isChineseUi()
-            ? `Open in Morz: 没有找到 Morz。请从 ${MORZ_SITE} 下载安装，或在设置里填写可执行文件路径。`
-            : `Open in Morz: could not find Morz. Download it from ${MORZ_SITE} or set the executable path.`,
-        );
+        new Notice(t("notice.couldNotFindMorz", { site: MORZ_SITE }));
         return;
       }
 
       // Automatic on Windows: if neither an executable nor a protocol handler
       // exists, say so instead of relying on the OS "choose an app" dialog.
       if (process.platform === "win32" && !(await this.windowsProtocolCommand())) {
-        new Notice(
-          isChineseUi()
-            ? `Open in Morz: 没有找到 Morz，morz:// 协议也未注册。请从 ${MORZ_SITE} 下载安装，或在设置里填写可执行文件路径。`
-            : `Open in Morz: Morz was not found and the morz:// protocol is not registered. Download it from ${MORZ_SITE} or set the executable path.`,
-        );
+        new Notice(t("notice.morzAndProtocolMissing", { site: MORZ_SITE }));
         return;
       }
     }
@@ -465,16 +448,14 @@ export default class OpenInMorzPlugin extends Plugin {
   private async launchProtocolUrl(url: string): Promise<void> {
     const shell = electronShell();
     if (!shell) {
-      new Notice("Open in Morz: system URL handling is unavailable. Restart Obsidian.");
+      new Notice(t("notice.systemUrlUnavailable"));
       return;
     }
     try {
       await shell.openExternal(url);
     } catch (error) {
       new Notice(
-        isChineseUi()
-          ? `Open in Morz: 无法打开链接（${errorMessage(error)}）。如果还没安装 Morz，请从 ${MORZ_SITE} 下载。`
-          : `Open in Morz: could not open the link (${errorMessage(error)}). If Morz is not installed, download it from ${MORZ_SITE}.`,
+        t("notice.openLinkFailed", { error: errorMessage(error), site: MORZ_SITE }),
       );
     }
   }
@@ -493,11 +474,11 @@ export default class OpenInMorzPlugin extends Plugin {
           ? spawn("/usr/bin/open", ["-a", exe, "--args", ...args], options)
           : spawn(exe, args, options);
       child.once("error", error => {
-        new Notice(`Open in Morz: could not launch Morz (${error.message}).`);
+        new Notice(t("notice.launchFailed", { error: error.message }));
       });
       child.unref();
     } catch (error) {
-      new Notice(`Open in Morz: could not launch Morz (${errorMessage(error)}).`);
+      new Notice(t("notice.launchFailed", { error: errorMessage(error) }));
     }
   }
 }
@@ -513,34 +494,32 @@ class ExportFormatModal extends Modal {
   }
 
   onOpen(): void {
-    this.titleEl.setText("Export with Morz");
+    this.titleEl.setText(t("export.title"));
     this.contentEl.createEl("p", {
-      text:
-        `Choose a format for “${this.file.name}”. Morz opens the note and its export dialog; ` +
-        "you pick the save location there.",
+      text: t("export.chooseFormat", { name: this.file.name }),
     });
 
     let format: ExportFormat = this.plugin.settings.lastExportFormat || "pdf";
     new Setting(this.contentEl)
-      .setName("Format")
+      .setName(t("export.format"))
       .addDropdown(dropdown => {
-        for (const item of EXPORT_FORMATS) dropdown.addOption(item.id, item.label);
+        for (const item of EXPORT_FORMATS) dropdown.addOption(item.id, exportLabel(item.id));
         dropdown.setValue(format).onChange(value => {
           format = value as ExportFormat;
         });
       })
       .addButton(button =>
-        button.setButtonText("Export").onClick(() => {
+        button.setButtonText(t("export.button")).onClick(() => {
           this.close();
           void this.plugin.exportFile(this.file, format);
         }),
       );
 
     new Setting(this.contentEl)
-      .setName("Morz is not installed?")
-      .setDesc("Export uses the morz:// protocol; install Morz from the official site first.")
+      .setName(t("export.installName"))
+      .setDesc(t("export.installDesc"))
       .addButton(button =>
-        button.setButtonText("Download Morz").onClick(() => {
+        button.setButtonText(t("common.downloadMorz")).onClick(() => {
           void this.plugin.openDownloadPage();
         }),
       );
@@ -559,10 +538,6 @@ class OpenInMorzSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
-  private text(zhText: string, enText: string): string {
-    return isChineseUi() ? zhText : enText;
-  }
-
   getControlValue(key: string): unknown {
     return (this.plugin.settings as unknown as Record<string, unknown>)[key];
   }
@@ -575,47 +550,37 @@ class OpenInMorzSettingTab extends PluginSettingTab {
   getSettingDefinitions(): SettingDefinitionItem[] {
     return [
       {
-        name: this.text("安装 Morz", "Install Morz"),
-        desc: this.text(
-          "Morz 是独立的 Markdown 编辑器。请先安装 Morz；未安装时本插件的命令无法生效。" +
-            "从官网下载并安装：安装版会自动注册 morz:// 协议；便携版可在下方填写可执行文件路径。",
-          "Morz is a separate Markdown editor. Install it first; the commands need the app. " +
-            "Download it from the official site: the installed build registers the morz:// protocol; " +
-            "portable builds can use the executable path below.",
-        ),
+        name: t("settings.installName"),
+        desc: t("settings.installDesc"),
         render: (setting: Setting) => {
           setting.addButton(button =>
-            button.setButtonText(this.text("下载 Morz", "Download Morz")).onClick(() => {
+            button.setButtonText(t("common.downloadMorz")).onClick(() => {
               void this.plugin.openDownloadPage();
             }),
           );
         },
       },
       {
-        name: "Launch method",
-        desc:
-          "Automatic prefers a detected executable and falls back to the URL protocol. " +
-          "Use URL protocol if you do not want the plugin to start a process.",
+        name: t("settings.launchMethodName"),
+        desc: t("settings.launchMethodDesc"),
         control: {
           type: "dropdown",
           key: "launchMode",
           defaultValue: "auto",
           options: {
-            auto: "Automatic",
-            protocol: "URL protocol",
-            executable: "Executable",
+            auto: t("settings.launchAuto"),
+            protocol: t("settings.launchProtocol"),
+            executable: t("settings.launchExecutable"),
           },
         },
       },
       {
-        name: "Executable path",
-        desc:
-          "Leave empty to auto-detect. Accepts a Morz binary, a .app bundle on macOS, " +
-          "an install folder, or a command name on PATH.",
+        name: t("settings.executablePathName"),
+        desc: t("settings.executablePathDesc"),
         render: (setting: Setting) => {
           setting.addText(text =>
             text
-              .setPlaceholder("Auto-detect")
+              .setPlaceholder(t("settings.executablePlaceholder"))
               .setValue(this.plugin.settings.executablePath)
               .onChange(async value => {
                 this.plugin.settings.executablePath = value.trim();
@@ -623,15 +588,10 @@ class OpenInMorzSettingTab extends PluginSettingTab {
               }),
           );
           setting.addButton(button =>
-            button.setButtonText("Detect").onClick(async () => {
+            button.setButtonText(t("settings.detectButton")).onClick(async () => {
               const found = await this.plugin.detectExecutable();
               if (!found) {
-                new Notice(
-                  this.text(
-                    `Open in Morz: 没有找到 Morz。请从 ${MORZ_SITE} 下载安装，或手动填写路径。`,
-                    `Open in Morz: executable not found. Download Morz from ${MORZ_SITE} or set the path manually.`,
-                  ),
-                );
+                new Notice(t("notice.detectFailed", { site: MORZ_SITE }));
                 return;
               }
               this.plugin.settings.executablePath = found;
@@ -640,26 +600,24 @@ class OpenInMorzSettingTab extends PluginSettingTab {
             }),
           );
           setting.addButton(button =>
-            button.setButtonText("Test").onClick(() => {
+            button.setButtonText(t("settings.testButton")).onClick(() => {
               void this.plugin.openActiveNote();
             }),
           );
         },
       },
       {
-        name: "Extra arguments",
-        desc:
-          "Extra flags passed to the executable before --goto. Positional values are ignored " +
-          "because they would change how Morz resolves the file.",
+        name: t("settings.extraArgsName"),
+        desc: t("settings.extraArgsDesc"),
         control: {
           type: "text",
           key: "extraArgs",
-          placeholder: "--safe-mode",
+          placeholder: t("settings.extraArgsPlaceholder"),
         },
       },
       {
-        name: "Jump to cursor",
-        desc: "Open the note at the same line and column you are editing.",
+        name: t("settings.jumpToCursorName"),
+        desc: t("settings.jumpToCursorDesc"),
         control: {
           type: "toggle",
           key: "jumpToCursor",
@@ -667,10 +625,8 @@ class OpenInMorzSettingTab extends PluginSettingTab {
         },
       },
       {
-        name: "Open the whole vault as a workspace",
-        desc:
-          "Passes the vault root so links, attachments and search resolve correctly. " +
-          "Turn this off to open a single external tab instead.",
+        name: t("settings.vaultContextName"),
+        desc: t("settings.vaultContextDesc"),
         control: {
           type: "toggle",
           key: "openVaultContext",
